@@ -92,6 +92,9 @@ describe("proxy", () => {
     await backend.start();
     server = new Server({ name: "x", version: "1.0.0" },
       { capabilities: mergeCapabilities(backend.capabilities) });
+    // wireProxy throws synchronously; the spawned backend is cleaned up by afterEach
+    // via the module-level `backend` binding assigned above — keep that assignment
+    // before this line or the child process leaks.
     expect(() => wireProxy(server, backend, cfg)).toThrow(/already exposes a tool named/i);
   });
 

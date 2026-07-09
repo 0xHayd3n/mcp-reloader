@@ -48,6 +48,8 @@ describe("BackendManager", () => {
     writeFileSync(marker, "1");                // arm a one-shot failure for the NEXT spawn
     process.env.FAKE_FAIL_ONCE = marker;
     const writes: string[] = [];               // capture here — mockRestore() clears errSpy.mock.calls
+    // Intercepts ALL stderr during restart() (incl. any forwarded backend stderr);
+    // harmless here because the fail-once fixture exits before emitting any.
     const errSpy = vi.spyOn(process.stderr, "write").mockImplementation((chunk: any) => {
       writes.push(String(chunk));
       return true;
