@@ -18,12 +18,12 @@ Point your MCP client at `mcp-reloader` instead of the real server. Everything a
 `node dist/index.js`), not an `npm`/shell wrapper.
 
 ```jsonc
-"crabby": {
+"my-server": {
   "command": "npx",
   "args": ["-y", "mcp-reloader",
            "--build", "npm run build",
-           "--cwd", "D:\\Coding\\Crabby",
-           "--", "node", "D:\\Coding\\Crabby\\dist\\index.js"]
+           "--cwd", "/path/to/server",
+           "--", "node", "dist/index.js"]
 }
 ```
 
