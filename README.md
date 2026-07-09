@@ -31,6 +31,11 @@ The backend's tools surface unchanged; one extra tool appears: `reload`. Calling
 runs `--build`, re-spawns the backend, and pushes the new tool list. **A failed build
 leaves the running server untouched.**
 
+> **Call `reload` when the backend is idle.** A reload tears down and re-spawns the
+> backend process, so any tool call still in flight against the old backend will error
+> out (the host sees a failed tool call). Reloads are meant for the edit → rebuild →
+> re-test loop, not for firing mid-operation.
+
 ### Flags
 
 - `--build <command>` — command to run before restart (optional).
