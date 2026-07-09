@@ -1,9 +1,9 @@
-import { describe, it, expect, beforeEach, afterEach } from "vitest";
+import { describe, it, expect, beforeEach, afterEach, vi } from "vitest";
 import { Server } from "@modelcontextprotocol/sdk/server/index.js";
 import { Client } from "@modelcontextprotocol/sdk/client/index.js";
 import { InMemoryTransport } from "@modelcontextprotocol/sdk/inMemory.js";
 import { ToolListChangedNotificationSchema } from "@modelcontextprotocol/sdk/types.js";
-import { mkdtempSync, writeFileSync, rmSync } from "node:fs";
+import { mkdtempSync, writeFileSync, rmSync, existsSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { fileURLToPath } from "node:url";
@@ -116,5 +116,22 @@ describe("proxy", () => {
     expect(list.resources.map((r) => r.uri)).toContain("test://greeting");
     const read = await c.readResource({ uri: "test://greeting" });
     expect((read.contents[0] as any).text).toBe("hello from backend");
+  });
+
+  it("propagates a client-side cancellation through to the backend", async () => {
+    const cancelMarker = join(dir, "cancelled");
+    process.env.FAKE_CANCEL_MARKER = cancelMarker; // must be set before boot() spawns the backend
+    try {
+      const c = await boot();
+      const ac = new AbortController();
+      const call = c.callTool({ name: "hang", arguments: {} }, undefined, { signal: ac.signal });
+      await new Promise((r) => setTimeout(r, 200)); // let the call reach the backend tool
+      ac.abort();
+      await expect(call).rejects.toThrow();          // the client observes its own cancellation
+      // the abort reached the spawned backend: its tool's signal fired and wrote the marker
+      await vi.waitFor(() => { expect(existsSync(cancelMarker)).toBe(true); }, { timeout: 3000 });
+    } finally {
+      delete process.env.FAKE_CANCEL_MARKER;
+    }
   });
 });

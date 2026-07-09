@@ -3,7 +3,7 @@
 // code change picked up across a restart.
 import { McpServer } from "@modelcontextprotocol/sdk/server/mcp.js";
 import { StdioServerTransport } from "@modelcontextprotocol/sdk/server/stdio.js";
-import { readFileSync, existsSync, unlinkSync } from "node:fs";
+import { readFileSync, existsSync, unlinkSync, writeFileSync } from "node:fs";
 import { z } from "zod";
 
 // One-shot crash: if FAKE_FAIL_ONCE points at an existing marker file, consume it
@@ -45,5 +45,23 @@ server.registerTool("slow", { description: "emits progress then returns", inputS
 // non-tools capability (resources/list + resources/read).
 server.registerResource("greeting", "test://greeting", { description: "a canned greeting" },
   async (uri) => ({ contents: [{ uri: uri.href, text: "hello from backend" }] }));
+
+// Waits until its request is cancelled, then writes FAKE_CANCEL_MARKER — lets a test
+// prove a client-side abort propagates all the way THROUGH the proxy to the backend.
+server.registerTool("hang", { description: "waits until cancelled", inputSchema: {} },
+  async (_args, extra4) => {
+    const marker = process.env.FAKE_CANCEL_MARKER;
+    const signal = extra4?.signal;
+    await new Promise((resolve) => {
+      const done = () => {
+        if (signal?.aborted && marker) { try { writeFileSync(marker, "1"); } catch {} }
+        resolve(undefined);
+      };
+      if (signal?.aborted) return done();
+      signal?.addEventListener("abort", done, { once: true });
+      setTimeout(done, 4000); // safety net so a mis-wired test can't hang the suite
+    });
+    return { content: [{ type: "text", text: "done" }] };
+  });
 
 await server.connect(new StdioServerTransport());
