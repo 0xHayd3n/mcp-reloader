@@ -1,15 +1,37 @@
 {
   "name": "mcp-reloader",
   "version": "0.1.0",
-  "description": "Hot-reload supervisor for stdio MCP servers — lets an agent rebuild-and-restart a wrapped MCP server live.",
+  "description": "Hot-reload supervisor for stdio MCP servers — lets an agent rebuild-and-restart a wrapped MCP server live, no host restart.",
   "license": "MIT",
+  "author": "0xHayd3n",
   "type": "module",
+  "keywords": [
+    "mcp",
+    "model-context-protocol",
+    "stdio",
+    "proxy",
+    "hot-reload",
+    "reload",
+    "supervisor",
+    "claude",
+    "llm",
+    "agent"
+  ],
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/0xHayd3n/mcp-reloader.git"
+  },
+  "homepage": "https://github.com/0xHayd3n/mcp-reloader#readme",
+  "bugs": {
+    "url": "https://github.com/0xHayd3n/mcp-reloader/issues"
+  },
   "bin": { "mcp-reloader": "dist/index.js" },
   "files": ["dist", "README.md"],
   "scripts": {
     "build": "tsc -p tsconfig.json",
     "test": "vitest run",
-    "test:watch": "vitest"
+    "test:watch": "vitest",
+    "prepublishOnly": "npm run build"
   },
   "engines": { "node": ">=18" },
   "dependencies": { "@modelcontextprotocol/sdk": "^1.29.0" },
