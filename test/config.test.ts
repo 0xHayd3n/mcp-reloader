@@ -34,4 +34,13 @@ describe("parseConfig", () => {
   it("throws when -- is missing entirely", () => {
     expect(() => parseConfig(["--build", "x"])).toThrow(/--/);
   });
+
+  it("throws when a flag is missing its value", () => {
+    expect(() => parseConfig(["--build", "--", "node", "s.js"])).toThrow(/requires a value/i);
+  });
+
+  it("throws when a flag's value is itself another flag (silent-consumption guard)", () => {
+    // --cwd would otherwise silently swallow "--tool-name" as its value
+    expect(() => parseConfig(["--cwd", "--tool-name", "x", "--", "node", "s.js"])).toThrow(/requires a value/i);
+  });
 });
