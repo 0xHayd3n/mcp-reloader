@@ -81,4 +81,37 @@ describe("proxy", () => {
     const names = (await c.listTools()).tools.map((t) => t.name);
     expect(names).toContain("echo"); // still serving
   });
+
+  it("throws at wire-up if the injected tool name collides with a backend tool", async () => {
+    process.env.FAKE_TOGGLE = toggle;
+    const cfg: ReloaderConfig = {
+      cwd: dir, toolName: "echo", // collides with the fixture's real "echo" tool
+      backendCommand: process.execPath, backendArgs: [FAKE],
+    };
+    backend = new BackendManager(cfg);
+    await backend.start();
+    server = new Server({ name: "x", version: "1.0.0" },
+      { capabilities: mergeCapabilities(backend.capabilities) });
+    expect(() => wireProxy(server, backend, cfg)).toThrow(/already exposes a tool named/i);
+  });
+
+  it("relays progress notifications from a forwarded tool call", async () => {
+    const c = await boot();
+    const progress: Array<{ progress: number; total?: number }> = [];
+    await c.callTool({ name: "slow", arguments: {} }, undefined, {
+      onprogress: (p) => { progress.push(p as any); },
+    });
+    // Progress is relayed out-of-band from the result, so the final notification can
+    // race the result — assert the relay works with an intact payload, not an exact count.
+    expect(progress.length).toBeGreaterThanOrEqual(1);
+    expect(progress.some((p) => p.total === 2)).toBe(true);
+  });
+
+  it("forwards resources/list and resources/read to the backend (fallbackRequestHandler)", async () => {
+    const c = await boot();
+    const list = await c.listResources();
+    expect(list.resources.map((r) => r.uri)).toContain("test://greeting");
+    const read = await c.readResource({ uri: "test://greeting" });
+    expect((read.contents[0] as any).text).toBe("hello from backend");
+  });
 });

@@ -29,4 +29,21 @@ if (extra) {
     async () => ({ content: [{ type: "text", text: "extra" }] }));
 }
 
+// Emits two progress notifications (when the caller supplied a progressToken)
+// then returns — exercises the proxy's progress relay.
+server.registerTool("slow", { description: "emits progress then returns", inputSchema: {} },
+  async (_args, extra2) => {
+    const token = extra2?._meta?.progressToken;
+    if (token !== undefined) {
+      await extra2.sendNotification({ method: "notifications/progress", params: { progressToken: token, progress: 1, total: 2 } });
+      await extra2.sendNotification({ method: "notifications/progress", params: { progressToken: token, progress: 2, total: 2 } });
+    }
+    return { content: [{ type: "text", text: "done" }] };
+  });
+
+// A static resource — exercises the proxy's generic fallbackRequestHandler for a
+// non-tools capability (resources/list + resources/read).
+server.registerResource("greeting", "test://greeting", { description: "a canned greeting" },
+  async (uri) => ({ contents: [{ uri: uri.href, text: "hello from backend" }] }));
+
 await server.connect(new StdioServerTransport());
