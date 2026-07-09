@@ -3,8 +3,17 @@
 // code change picked up across a restart.
 import { McpServer } from "@modelcontextprotocol/sdk/server/mcp.js";
 import { StdioServerTransport } from "@modelcontextprotocol/sdk/server/stdio.js";
-import { readFileSync } from "node:fs";
+import { readFileSync, existsSync, unlinkSync } from "node:fs";
 import { z } from "zod";
+
+// One-shot crash: if FAKE_FAIL_ONCE points at an existing marker file, consume it
+// and exit before connecting — the next spawn (marker gone) starts normally. Lets a
+// test exercise BackendManager.restart()'s retry-once path.
+const failOncePath = process.env.FAKE_FAIL_ONCE;
+if (failOncePath && existsSync(failOncePath)) {
+  unlinkSync(failOncePath);
+  process.exit(1);
+}
 
 const togglePath = process.env.FAKE_TOGGLE;
 let extra = false;

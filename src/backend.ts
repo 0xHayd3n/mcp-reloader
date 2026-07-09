@@ -29,7 +29,9 @@ export class BackendManager {
     try {
       await this.connect();
     } catch (err) {
-      // retry once for a transient startup failure
+      // retry once for a transient startup failure; surface the first error to
+      // stderr so a genuine misconfiguration isn't masked when the retry then works.
+      process.stderr.write(`[mcp-reloader] backend start failed, retrying once: ${String(err)}\n`);
       await this.stop();
       await this.connect();
     }
